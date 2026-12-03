@@ -107,13 +107,17 @@ void checkOTAUpdate(const char* payload) {
     if (doc.containsKey("url")) {
         const char* url = doc["url"];
         const char* version = doc["version"] | "desconocida";
-        
-        String currentVersion = getFirmwareVersion();
+
         Serial.print("Versión actual: ");
         Serial.println(currentVersion);
         Serial.println("Nueva versión disponible: " + String(version));
         Serial.println("URL de actualización: " + String(url));
-        
+
+        if (String(version) == currentVersion) {
+            Serial.println("Ya tengo esta versión — OTA ignorado");
+            return;
+        }
+
         // Lanza tarea OTA con URL y versión
         startOTATask(url, version);
     } else {
