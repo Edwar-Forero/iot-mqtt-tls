@@ -23,7 +23,7 @@
  */
 
 #include <libiot.h>
-#include <SHTSensor.h>
+// #include <SHTSensor.h> // SHT21 comentado (se usa sensor capacitivo v2.0 en GPIO 4)
 #include <libota.h>
 #include <libstorage.h>
 
@@ -43,7 +43,7 @@
 #define PRINT(x)
 #endif
 
-SHTSensor sht;     //Sensor SHT21
+// SHTSensor sht;     //Sensor SHT21 (comentado)
 String alert = ""; //Mensaje de alerta
 extern const char * client_id;  //ID del cliente MQTT
 
@@ -219,36 +219,58 @@ void setupIoT() {
 
 
 /**
- * Configura el sensor SHT21
+ * Configura el sensor (Capacitive Soil Moisture v2.0 en SOIL_MOISTURE_PIN).
+ * Se deja comentado el código original del SHT21 para referencia.
  */
 void setupSHT() {
-  if (sht.init()) Serial.print("SHT init(): Exitoso\n");
-  else Serial.print("SHT init(): Fallido\n");
-  sht.setAccuracy(SHTSensor::SHT_ACCURACY_MEDIUM); // soportado solo por el SHT3x
+  // if (sht.init()) Serial.print("SHT init(): Exitoso\n");
+  // else Serial.print("SHT init(): Fallido\n");
+  // sht.setAccuracy(SHTSensor::SHT_ACCURACY_MEDIUM); // soportado solo por el SHT3x
+
+  pinMode(SOIL_MOISTURE_PIN, INPUT);
+  analogReadResolution(12); // ADC de 12 bits (0 - 4095)
+  analogSetPinAttenuation(SOIL_MOISTURE_PIN, ADC_11db); // Rango completo ~0 - 3.1V/3.3V
+  Serial.printf("Sensor capacitivo de humedad configurado en GPIO %d (ADC1)\n", SOIL_MOISTURE_PIN);
 }
 
 
 /**
  * Verifica si ya es momento de hacer las mediciones de las variables.
- * si ya es tiempo, mide y envía las mediciones.
+ * Si ya es tiempo, lee la humedad del sensor capacitivo y la temperatura interna del ESP32-S3.
  */
 bool measure(SensorData * data) {
   if ((millis() - measureTime) >= MEASURE_INTERVAL * 1000 ) {
     PRINTLN("\nMidiendo variables...");
-    measureTime = millis();    
-    if (sht.readSample()) {
-        data->temperature = sht.getTemperature();
-        data->humidity = sht.getHumidity();
-        PRINT(" %RH ❖ Temperatura: ");
-        PRINTD(data->humidity, 2);
-        PRINT(" %RH ❖ Temperatura: ");
-        PRINTD(data->temperature, 2);
-        PRINTLN(" °C");
-        return true;
-    } else {
-        Serial.print("Error leyendo la muestra\n");
-        return false;
+    measureTime = millis();
+    // Código original SHT21 (comentado):
+    // if (sht.readSample()) {
+    //     data->temperature = sht.getTemperature();
+    //     data->humidity = sht.getHumidity();
+    //     return true;
+    // } else {
+    //     Serial.print("Error leyendo la muestra\n");
+    //     return false;
+    // }
+
+    // Promedio de 8 muestras para estabilizar la lectura ADC
+    long rawSum = 0;
+    for (int i = 0; i < 8; i++) {
+      rawSum += analogRead(SOIL_MOISTURE_PIN);
+      delay(2);
     }
+    int raw = rawSum / 8;
+
+    // Sensor capacitivo v2.0: valor alto = seco (0%), valor bajo = húmedo (100%)
+    float humedad = 100.0f * (float)(SOIL_DRY_VALUE - raw) / (float)(SOIL_DRY_VALUE - SOIL_WET_VALUE);
+    if (humedad < 0.0f) humedad = 0.0f;
+    if (humedad > 100.0f) humedad = 100.0f;
+
+    data->humidity = humedad;
+    data->temperature = temperatureRead(); // Temperatura interna del chip ESP32-S3 (el sensor capacitivo no mide temp)
+
+    Serial.printf("[Sensor] Soil ADC raw=%d -> Humedad=%.1f%% | Temp chip=%.1f°C\n",
+                  raw, data->humidity, data->temperature);
+    return true;
   }
   return false;
 }

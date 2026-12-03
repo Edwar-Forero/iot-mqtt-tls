@@ -32,8 +32,14 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
-#include <SHTSensor.h>
+// #include <SHTSensor.h> // SHT21 comentado (se usa sensor capacitivo de humedad de suelo v2.0)
+#include <Wire.h>
 #include <time.h>
+
+// Sensor capacitivo de humedad de suelo v2.0 en pin ADC1 (GPIO 4 no choca con WiFi)
+#define SOIL_MOISTURE_PIN 4         ///< Pin analógico (AOUT) del sensor capacitivo
+#define SOIL_DRY_VALUE 2800         ///< Valor ADC en aire seco (ajustar tras calibrar)
+#define SOIL_WET_VALUE 1200         ///< Valor ADC sumergido en agua (ajustar tras calibrar)
 
 // Pines del bus I2C. Los de fabrica de la ESP32-S3 son el 8 y el 9, pero en las
 // placas con camara esos pines ya estan ocupados por el modulo. Se fijan desde el
@@ -62,7 +68,7 @@ extern time_t now;                  ///< Timestamp de la fecha actual.
 extern long long int measureTime;   ///< Tiempo de la última medición
 extern long long int alertTime;     ///< Tiempo en que inició la última alerta
 extern String alert;                ///< Mensaje para mostrar en la pantalla
-extern SHTSensor sht;               ///< Sensor SHT21
+// extern SHTSensor sht;               ///< Sensor SHT21 (comentado)
 
 typedef struct {
   float temperature;
