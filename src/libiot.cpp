@@ -365,6 +365,7 @@ void receivedCallback(char* topic, byte* payload, unsigned int length) {
   if (data.indexOf("ALERT") >= 0) {
     Serial.println("✓ Mensaje ALERT detectado");
     alert = data; // Si el mensaje contiene la palabra ALERT, se asigna a la variable alert
+    alertTime = millis(); // Reinicia el temporizador de 60s de la alerta
   } else {
     Serial.println("⚠ Mensaje recibido pero no es OTA ni ALERT");
   }
