@@ -25,7 +25,7 @@
 #include <WiFi.h>
 #include <libiot.h>
 #include <libwifi.h>
-#include <libdisplay.h>
+// #include <libdisplay.h> // OLED comentada (no se cuenta con pantalla OLED)
 #include <libota.h>
 #include <libstorage.h>
 #include <libprovision.h>
@@ -68,10 +68,10 @@ void setup() {
   listWiFiNetworks();       // Paso 2. Lista las redes WiFi disponibles
   delay(1000);              // -- Espera 1 segundo para ver las redes disponibles
   startI2C();               // Paso 3. Abre el bus I2C; antes que la pantalla
-  startDisplay();           // Paso 4. Inicializa la pantalla OLED, si la hay
+  // startDisplay();           // Paso 4. Inicializa la pantalla OLED, si la hay (OLED comentada)
   // Si no hay credenciales, iniciar modo provisioning (AP)
   if (!hasWiFiCredentials()) {
-    displayConnecting("Modo Configuracion AP");
+    // displayConnecting("Modo Configuracion AP"); // OLED comentada
     startProvisioningAP();
     return; // el loop manejará el portal
   }
@@ -79,14 +79,18 @@ void setup() {
   String showSsid;
   String tmpPwd;
   if (loadWiFiCredentials(showSsid, tmpPwd)) {
-    displayConnecting(showSsid.c_str());
+    // displayConnecting(showSsid.c_str()); // OLED comentada
+    Serial.print("Intentando conectar a WiFi guardado: ");
+    Serial.println(showSsid);
   } else {
-    displayConnecting(ssid);
+    // displayConnecting(ssid); // OLED comentada
+    Serial.print("Intentando conectar a WiFi del firmware: ");
+    Serial.println(ssid);
   }
   // Paso 5. Inicializa el servicio de WiFi. Si no hay forma de conectar, se
   // levanta el portal: seguir sin red dejaria el dispositivo mudo y sin salida.
   if (!startWiFi("")) {
-    displayConnecting("Modo Configuracion AP");
+    // displayConnecting("Modo Configuracion AP"); // OLED comentada
     startProvisioningAP();
     return;
   }
@@ -112,7 +116,11 @@ void loop() {
   checkMQTT();                                                   // Paso 2. Verifica la conexión al servidor MQTT y si no está conectado, intenta reconectar
   String message = checkAlert();                                 // Paso 3. Verifica si hay alertas y las retorna en caso de haberlas
   if(measure(&data)){                                            // Paso 4. Realiza una medición de temperatura y humedad
-    displayLoop(message, hora, data.temperature, data.humidity); // Paso 5. Muestra en la pantalla el mensaje recibido, las medidas de temperatura y humedad
+    // displayLoop(message, hora, data.temperature, data.humidity); // Paso 5. Muestra en la pantalla el mensaje recibido, las medidas de temperatura y humedad (OLED comentada)
+    if (message != "OK") {
+      Serial.print("[Alerta activa] ");
+      Serial.println(message);
+    }
     sendSensorData(data.temperature, data.humidity);             // Paso 6. Envía los datos de temperatura y humedad al servidor MQTT
   }   
 }

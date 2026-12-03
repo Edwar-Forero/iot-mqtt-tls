@@ -1,7 +1,7 @@
 #include <WiFiClient.h>
 #include <WiFi.h>
 #include <libwifi.h>
-#include <libdisplay.h>
+// #include <libdisplay.h> // OLED comentada (no se usa en libwifi)
 #include <libstorage.h>
 #include <Arduino.h>
 
